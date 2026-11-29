@@ -412,8 +412,7 @@ def main(*, channel_urls=None, channel_workers=2, capture_workers=8,
                 directories.append(scrape_twitch.SCREENSHOT_DIR)
             for directory in directories:
                 if Path(directory).exists():
-                    # shutil.rmtree(directory)
-                    continue
+                    shutil.rmtree(directory)
         return times.seconds
     finally:
         report_summary(stats, times, screenshot_resolutions={
