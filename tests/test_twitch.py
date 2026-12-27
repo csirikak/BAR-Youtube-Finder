@@ -308,6 +308,35 @@ class TwitchVodCaptureTests(unittest.TestCase):
         saved = json.loads(self.metadata.read_text())[key]
         self.assertEqual(saved["started_at"], "2026-11-23T18:22:21Z")
 
+    def test_growing_vod_captures_only_new_timestamps(self):
+        key = "twitch_1234567890"
+        self.metadata.write_text(json.dumps({key: {
+            "duration": 450, "screenshot_interval_sec": 420,
+            "screenshots": {"90": ["Player"]},
+        }}))
+        with patch.object(scrape, "capture_screenshot", return_value=None) as capture:
+            result = scrape_twitch.capture_vod(
+                {**VOD, "duration": 1000}, output_dir=self.frames,
+                metadata_file=self.metadata,
+                extractor=lambda video_id: {**VOD_INFO, "duration": 1000})
+        self.assertEqual(result["status"], "processed")
+        self.assertEqual([c.args[1] for c in capture.call_args_list], [510, 930])
+        saved = json.loads(self.metadata.read_text())[key]
+        self.assertEqual(saved["duration"], 1000)
+        self.assertEqual(saved["screenshots"], {"90": ["Player"]})
+
+    def test_growing_vod_without_new_sample_skips_extraction(self):
+        self.metadata.write_text(json.dumps({"twitch_1234567890": {
+            "duration": 450, "screenshot_interval_sec": 420,
+            "screenshots": {"90": []},
+        }}))
+        extractor = Mock()
+        result = scrape_twitch.capture_vod(
+            {**VOD, "duration": 500}, output_dir=self.frames,
+            metadata_file=self.metadata, extractor=extractor)
+        self.assertEqual(result["status"], "skipped")
+        extractor.assert_not_called()
+
     def test_vod_without_seekable_formats_is_deferred(self):
         result = scrape_twitch.capture_vod(
             VOD, output_dir=self.frames, metadata_file=self.metadata,

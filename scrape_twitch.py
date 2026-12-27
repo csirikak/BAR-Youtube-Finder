@@ -437,11 +437,16 @@ def capture_vod(video, *, output_dir=SCREENSHOT_DIR,
         interval = scrape.INTERVAL_SEC
     else:
         interval = TWITCH_INTERVAL_SEC
-    if (existing.get("duration") and not scrape.missing_timestamps(
-            dict(existing, id=video_id), output_dir)):
-        return {"status": "skipped", "video_id": video_id, "frames": 0,
-                "message": f"Skipped '{existing.get('title') or video_id}' "
-                           "(all screenshots captured or OCR processed)"}
+    if existing.get("duration"):
+        # Twitch lists archives while the broadcast is still growing. Check
+        # the latest schedule before treating an earlier capture as complete.
+        duration = max(existing["duration"], video.get("duration") or 0)
+        schedule = dict(existing, id=video_id, duration=duration,
+                        screenshot_interval_sec=interval)
+        if not scrape.missing_timestamps(schedule, output_dir):
+            return {"status": "skipped", "video_id": video_id, "frames": 0,
+                    "message": f"Skipped '{existing.get('title') or video_id}' "
+                               "(all screenshots captured or OCR processed)"}
 
     extractor = extractor or extract_vod
     try:
