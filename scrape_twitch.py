@@ -16,7 +16,6 @@ import time
 from urllib.parse import urlparse
 
 import requests
-import yt_dlp
 
 import console as ui
 import scrape
@@ -266,8 +265,8 @@ def discover_videos(category_url=VIDEO_CATEGORY_URL, limit=None, since=None,
     return videos
 
 
-def extract_live_stream(login):
-    """Resolve one live Twitch channel to HLS formats with yt-dlp."""
+def _extract_twitch(url):
+    """Share yt-dlp's plugin initialization lock with the YouTube workers."""
     options = {
         "quiet": True,
         "noprogress": True,
@@ -278,25 +277,18 @@ def extract_live_stream(login):
         "extractor_retries": 2,
         "logger": scrape.YTDLP_LOGGER,
     }
-    with yt_dlp.YoutubeDL(options) as ydl:
-        return ydl.extract_info(f"https://www.twitch.tv/{login}", download=False)
+    with scrape.youtube_client(options) as ydl:
+        return ydl.extract_info(url, download=False)
+
+
+def extract_live_stream(login):
+    """Resolve one live Twitch channel to HLS formats with yt-dlp."""
+    return _extract_twitch(f"https://www.twitch.tv/{login}")
 
 
 def extract_vod(video_id):
     """Resolve one Twitch VOD to seekable HLS formats with yt-dlp."""
-    options = {
-        "quiet": True,
-        "noprogress": True,
-        "noplaylist": True,
-        "format": "best[protocol=m3u8_native]/best",
-        "socket_timeout": 30,
-        "retries": 2,
-        "extractor_retries": 2,
-        "logger": scrape.YTDLP_LOGGER,
-    }
-    with yt_dlp.YoutubeDL(options) as ydl:
-        return ydl.extract_info(
-            f"https://www.twitch.tv/videos/{video_id}", download=False)
+    return _extract_twitch(f"https://www.twitch.tv/videos/{video_id}")
 
 
 def _parse_started(value):

@@ -72,6 +72,24 @@ INFO = {
 
 
 class TwitchDiscoveryTests(unittest.TestCase):
+    def test_only_yt_dlp_initialization_is_serialized(self):
+        def extract(url, *, download):
+            self.assertFalse(scrape.YTDLP_INIT_LOCK.locked())
+            self.assertFalse(download)
+            return url
+
+        with patch.object(scrape.yt_dlp, "YoutubeDL") as constructor:
+            def create(options):
+                self.assertTrue(scrape.YTDLP_INIT_LOCK.locked())
+                return constructor.return_value
+
+            constructor.side_effect = create
+            constructor.return_value.__enter__.return_value.extract_info.side_effect = extract
+            self.assertEqual(scrape_twitch.extract_vod("123"),
+                             "https://www.twitch.tv/videos/123")
+            self.assertEqual(scrape_twitch.extract_live_stream("streamer"),
+                             "https://www.twitch.tv/streamer")
+
     def test_category_page_slug_is_discovered_through_gql(self):
         response = Mock()
         response.json.return_value = {"data": {"game": {

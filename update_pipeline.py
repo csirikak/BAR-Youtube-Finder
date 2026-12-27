@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parent
 CHANNELS = [
     "https://www.youtube.com/channel/UC-QkFO7qGgPv5J3c8pGOpIQ/recent",
     "https://www.youtube.com/@BetterStrategy/videos",
-    "https://www.youtube.com/@JAWSMUNCH304/videos",
+    "https://www.youtube.com/channel/UCy0UJYQhirR7tPVdC_B00mA/videos",  # JAWSMUNCH
     "https://www.youtube.com/@simplygraceful1/videos",
     "https://www.youtube.com/@dskinnerify/videos",
     "https://www.youtube.com/@BrightWorksTV/videos",
